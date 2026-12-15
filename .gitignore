@@ -1,0 +1,17 @@
+# Локальные сборки и стенды
+/target/
+/run/
+/data/
+/private/
+.env
+.env.*
+!.env.example
+*.shoggoth
+*.key
+*.pfx
+
+# Локальные рабочие материалы и записи браузера
+/_bmad-output/
+/creative/
+/.playwright-cli/
+/.serena/

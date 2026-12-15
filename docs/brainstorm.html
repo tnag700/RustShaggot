@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>RustShaggot • 110 идей для среды агентов</title>
+<style>
+:root{--ink:#123b35;--red:#b63416;--paper:#f8f5e9;--line:#adb9aa;--soft:#e6e9db;--mint:#c0efaa;--mono:'Cascadia Mono',Consolas,monospace;--title:Georgia,'Times New Roman',serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.48 'Segoe UI',Arial,sans-serif}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+a{color:inherit;text-underline-offset:5px}
+button,input{font:inherit;color:inherit;border:1px solid;border-radius:4px;padding:.65em 1em;background:transparent}
+button,summary{cursor:pointer}
+button:hover,.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.primary:hover{background:var(--red);border-color:var(--red)}
+:focus-visible{outline:3px solid #e56926;outline-offset:4px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font:400 1em/1.08 var(--title);text-wrap:balance;letter-spacing:-.043em}
+h2{font-size:clamp(36px,4.7vw,68px)}
+h3{font-size:clamp(26px,2.55vw,37px)}
+strong{font-weight:600}
+svg{display:block;width:100%;height:auto}
+.wrap{width:min(90%,1250px);margin:auto}
+.cap,small,.count{font:500 13px/1.45 var(--mono);letter-spacing:.07em;text-transform:uppercase}
+.cap{color:var(--red);display:block;margin-bottom:16px}
+.row,.actions,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.row{justify-content:space-between}
+header{padding:21px 0;border-bottom:1px solid}
+.brand{font-weight:bold;letter-spacing:.1em;display:flex;align-items:center;gap:12px}
+.brand i{width:26px;height:26px;background:repeating-linear-gradient(45deg,var(--red) 0 3px, transparent 3px 5px);border-radius:50%}
+nav{gap:clamp(12px,2.6vw,36px);font-size:15px}
+nav a{text-decoration:none}
+nav a:hover,summary:hover h3{color:var(--red);text-decoration:underline;text-underline-offset:5px}
+.hero{display:grid;grid-template-columns:55% 45%;align-items:center;padding:clamp(34px,4.5vw,68px) 0}
+h1{font-size:clamp(62px,8.35vw,118px);letter-spacing:-.066em;margin-bottom:.2em}
+.lead{font-size:clamp(21px,2vw,29px);line-height:1.32;max-width:27em;letter-spacing:-.02em}
+.status{margin:21px 0 27px;max-width:34em}
+.link{display:inline-flex;align-items:center;gap:25px;border-radius:4px;text-decoration:none;padding:14px 21px}
+.plate{color:var(--ink);max-width:530px;justify-self:end;width:100%}
+.plate text,.sketch text{font:15px var(--mono);fill:currentColor;stroke:none;text-anchor:middle}
+.plate .letter{font:52px var(--title);fill:var(--paper)}
+.index{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid;padding:23px 0;gap:12px}
+.index p{padding:0 6%;border-left:1px solid var(--line);display:flex;align-items:center;gap:5%;line-height:1.25}
+.index p:first-child{border:0;padding-left:0}
+.index b{font:400 clamp(36px,4.9vw,66px)/1 var(--title);letter-spacing:-.055em}
+.index p:last-child b{color:var(--red)}
+section{margin-block:clamp(60px,8vw,116px)}
+.intro{max-width:46em;margin:19px 0 30px}
+.sim{display:grid;grid-template-columns:1.1fr 1fr;border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+.grid,.decision{padding:clamp(22px,3vw,42px);display:flex;flex-direction:column;justify-content:space-between;gap:26px;min-width:0}
+.grid{background-color:var(--ink);background-image:radial-gradient(#47706a 1px,transparent 1px);background-size:18px 18px;color:var(--paper)}
+.grid small{color:var(--mint)}
+.nodes{display:grid;grid-template-columns:1fr .8fr 1fr;align-items:center;text-align:center;padding:10px 0}
+.node{display:grid;justify-items:center;gap:10px}
+.node b{border:1px solid currentColor;width:clamp(64px,7vw,97px);aspect-ratio:1;border-radius:50%;font:42px var(--title);display:grid;place-items:center;background:var(--ink)}
+.node:last-child b{border-radius:8px}
+.wire{align-self:start;margin-top:clamp(32px,3.5vw,48px);border-top:2px dashed;position:relative}
+.wire:before{content:"";position:absolute;right:0;top:-6px;border:solid;border-width:2px 2px 0 0;width:8px;height:8px;transform:rotate(45deg)}
+[data-state=pending] .wire,[data-state=approved] .wire{border-top-style:solid;color:var(--mint)}
+[data-state=approved] .node:last-child b{color:var(--ink);background:var(--mint)}
+[data-state=blocked] .wire,[data-state=rejected] .wire{color:#ff997d}
+.versions{border-top:1px solid #81a19b;padding-top:16px;display:grid;gap:8px}
+.versions b{font-family:var(--mono);color:var(--mint)}
+.grid button:hover{background:var(--paper);color:var(--ink)}
+.grid .propose{background:var(--mint);color:var(--ink);border-color:var(--mint)}
+.decision{background:#fffcf4;justify-content:start}
+.decision .actions{margin-top:auto}
+.diff{display:grid;gap:3px;font-size:16px}
+.diff p{padding:8px 11px;background:#f9e3d7;color:#853217}
+.diff p+p{background:#dff1d5;color:#204e33}
+.diff small{margin-bottom:6px}
+#note{margin-top:10px}
+#receipt{margin-top:15px;color:var(--red)}
+.filter{margin:28px 0 22px;gap:15px}
+input{width:min(100%,360px);min-width:0;background:#fffdf6}
+.books{display:grid;grid-template-columns:1fr 1fr;column-gap:5%;align-items:start}
+details{border-top:1px solid;padding:22px 0;min-width:0}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary small{color:var(--red)}
+summary h3{margin:10px 0 17px}
+.sketch{color:var(--ink);background:var(--soft);border-radius:4px}
+.sketch text{font-size:16px}
+.sketch path,.sketch circle,.sketch rect{vector-effect:non-scaling-stroke}
+.open{margin:12px 0 0;font-size:15px}
+.open:after{content:"+";font:24px/1 var(--mono)}
+details[open] .open:after{content:"−"}
+ol{padding:0;margin:20px 0 0;list-style:none}
+li{display:flex;gap:15px;border-top:1px solid var(--line);padding:11px 0}
+li small{color:var(--red);padding-top:4px}
+.end{background:var(--ink);color:var(--paper);padding:clamp(45px,6vw,90px) 0}
+.end .cap,.end b{color:var(--mint)}
+.end h2{max-width:17em;font-size:clamp(42px,5.75vw,86px)}
+.conclusion{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;margin-top:56px}
+.conclusion p{border-top:1px solid #86a79e;padding-top:17px}
+.conclusion b{display:block;margin-bottom:9px}
+footer{padding:22px 0}
+[hidden]{display:none!important}
+@media(max-width:900px){
+.index p{display:grid;gap:7px}.hero{grid-template-columns:57% 43%}.sim{grid-template-columns:1fr}.grid{gap:20px}.conclusion{grid-template-columns:1fr;gap:25px}.node b{width:72px}.wire{margin-top:36px}
+}
+@media(max-width:730px){
+body{font-size:16px}header{justify-content:center}nav{width:100%;justify-content:space-between}.hero,.books{grid-template-columns:1fr}.plate{width:min(100%,420px);justify-self:center;margin-top:28px}h1{font-size:clamp(47px,14vw,94px)}.status{margin:16px 0 22px}.index{gap:0;grid-template-columns:1fr;padding:8px 0}.index p,.index p:first-child{padding:8px 0;border:none;grid-template-columns:72px auto;display:grid}.grid,.decision{padding:18px}.grid button{width:100%}.node{font-size:14px}.filter input{width:100%}.cap,small,.count{font-size:12px}.sketch text{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body{font-size:11pt}.actions,.filter,nav,.link{display:none}.books{display:block}details,.sim,.end{break-inside:avoid}.sketch{max-width:360px}.end,.grid{print-color-adjust:exact}}
+</style>
+</head>
+<body id="top">
+<header class="wrap row">
+<small class="brand"><i aria-hidden="true"></i>RustShaggot / 15.12.2026</small>
+<nav><a href="#demo">Симуляция</a><a href="#ideas">110 идей</a><a href="#result">Выводы</a></nav>
+</header>
+<main>
+<div class="wrap">
+<div class="hero">
+<div>
+<span class="cap">Материалы мозгового штурма</span>
+<h1>RustShaggot</h1>
+<p class="lead">Как дать агенту возможность менять промпт другого агента и сохранить контроль за человеком?</p>
+<p class="status">Проектируем с нуля среду агентов на Rust. Взяли за основу сценарии QwenShoggoth и Shoggoth-Connector. Перенос ещё не начат.</p>
+<a class="primary link" href="#demo">Разыграть сценарий <span aria-hidden="true">↓</span></a>
+</div>
+<figure class="plate">
+<svg viewBox="0 0 510 384" role="img" aria-label="Схема предложения. Агент А передаёт правку на решение человеку. Только затем её может получить агент Б.">
+<defs>
+<pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(42)"><path d="M0 0V7" stroke="currentColor" stroke-width="2"/></pattern>
+<pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1" fill="#80958a"/></pattern>
+</defs>
+<rect x="10" y="12" width="490" height="360" fill="url(#dots)" opacity=".55"/>
+<g fill="none" stroke="currentColor">
+<path d="M3 12H17M10 5V19M493 12H507M500 5V19M3 372H17M10 365V379M493 372H507M500 365V379"/>
+<circle cx="255" cy="192" r="162" stroke-dasharray="3 5"/>
+<path d="M10 192H500M255 10V372" stroke-dasharray="4 4"/>
+<circle cx="148" cy="192" r="113" fill="url(#hatch)"/>
+<circle cx="362" cy="192" r="113" fill="url(#hatch)"/>
+<circle cx="148" cy="192" r="91" fill="var(--paper)"/>
+<circle cx="362" cy="192" r="91" fill="var(--paper)"/>
+<path d="M148 192V58H198M362 192V326H310"/>
+<path d="M147 192H362" stroke="var(--red)" stroke-width="4"/>
+<path d="M287 185L296 192 287 199" stroke="var(--red)" stroke-width="3"/>
+<circle cx="148" cy="192" r="55" fill="currentColor"/>
+<rect x="307" y="137" width="110" height="110" rx="8" fill="currentColor"/>
+<path d="M255 72V311" stroke="var(--red)" stroke-width="3"/>
+<path d="M255 155L292 192 255 229 218 192Z" fill="var(--red)" stroke="var(--paper)" stroke-width="4"/>
+<path d="M241 191L251 201 269 182" stroke="var(--paper)" stroke-width="4"/>
+</g>
+<text class="letter" x="148" y="210">А</text><text x="362" y="210" class="letter">Б</text>
+<text x="255" y="63">ПРЕДЛОЖЕНИЕ</text><text x="255" y="331">НОВАЯ ВЕРСИЯ</text>
+<g transform="translate(255 104)"><rect x="-49" y="-13" width="98" height="26" fill="var(--red)"/><text y="5" style="fill:var(--paper)">ЧЕЛОВЕК</text></g>
+</svg>
+</figure>
+</div>
+<div class="index">
+<p><b>96</b> сценариев QwenShoggoth</p>
+<p><b>58</b> сценариев Shoggoth-Connector, включая неполный рейтинг</p>
+<p><b>110</b> идей из десяти техник мозгового штурма</p>
+</div>
+<section id="demo">
+<span class="cap">01 / Симуляция проектного решения</span>
+<h2>Кто меняет промпт?</h2>
+<p class="intro">Попросите А предложить правку для Б. Сравните версии и примите решение за человека. Все действия происходят на этой странице. Настоящие агенты и настройки не подключены.</p>
+<div class="sim" id="sim" data-state="ready">
+<div class="grid">
+<small>Канвас · предложение агента</small>
+<div class="nodes">
+<div class="node"><b>А</b>Автор правки</div>
+<div class="wire"></div>
+<div class="node"><b>Б</b>Получатель</div>
+</div>
+<div class="versions">
+<p class="row">Текущий ход Б <b>v1</b></p>
+<p class="row">Следующий ход Б <b id="next">v1</b></p>
+</div>
+<div class="actions">
+<button class="propose" id="propose">Предложить правку</button>
+<button id="harness">Изменить харнес</button>
+</div>
+</div>
+<div class="decision">
+<small>За пределами канваса · решение человека</small>
+<div aria-live="polite" aria-atomic="true">
+<h3 id="stage">Настройки открыты</h3>
+<p id="note">А видит промпт Б. Просмотр не даёт права записи. Начните с предложения или проверьте, сможет ли А изменить харнес.</p>
+<p id="receipt" hidden></p>
+</div>
+<div class="diff" id="diff">
+<small>Агент Б / поле «Промпт» / v1</small>
+<p>v1　Покажи результат.</p>
+<p hidden id="addition">v2　Покажи результат и причину отказа.</p>
+</div>
+<div class="actions">
+<button class="primary" id="approve" hidden>Одобрить правку</button>
+<button id="reject" hidden>Отклонить</button>
+<button id="reset" hidden>Начать заново</button>
+</div>
+</div>
+</div>
+</section>
+<section id="ideas">
+<span class="cap">02 / Каталог идей</span>
+<h2>Десять взглядов на проект</h2>
+<p class="intro">Каждая схема показывает один ход мысли. Раскройте её, чтобы прочитать все одиннадцать идей этой техники.</p>
+<div class="filter row">
+<input id="search" type="search" aria-label="Поиск по идеям и техникам" placeholder="Найти идею или технику">
+<span class="count" id="count" role="status">110 из 110</span>
+<button id="toggle">Раскрыть все</button>
+</div>
+<p id="empty" hidden>Совпадений нет. Попробуйте «модуль», «права» или «шлюз».</p>
+<div class="books">
+<details>
+<summary>
+<small>01 / Первые принципы</small>
+<h3>Кому принадлежит запись?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M88 60H394M160 53l7 7-7 7M305 53l7 7-7 7" fill="none" stroke="var(--red)" stroke-width="2"/><rect x="19" y="42" width="126" height="36" rx="4" fill="var(--paper)"/><text x="82" y="65">Команда</text><circle cx="240" cy="60" r="46" fill="var(--paper)"/><text x="240" y="65">Владелец</text><rect x="333" y="42" width="126" height="36" rx="4" fill="var(--paper)"/><text x="396" y="65">Запись</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>001</small>Ход как отменяемая единица работы</li>
+<li><small>002</small>Каждый ресурс имеет владельца записи</li>
+<li><small>003</small>Промпт агента как версия документа</li>
+<li><small>004</small>Агент как экземпляр роли</li>
+<li><small>005</small>Идентификаторы вместо имён в связях</li>
+<li><small>006</small>Разделить узел, ресурс и представление</li>
+<li><small>007</small>Права связать с эффектом</li>
+<li><small>008</small>Журнал попыток без текста диалога</li>
+<li><small>009</small>Результат как ссылка на артефакт</li>
+<li><small>010</small>Без UI те же команды</li>
+<li><small>011</small>Ядро не знает о типах узлов</li></ol>
+</details>
+<details>
+<summary>
+<small>02 / Метод SCAMPER</small>
+<h3>Сколько видов у одного ресурса?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M240 30V62M90 88V62H390V88" fill="none" stroke="var(--red)" stroke-width="2"/><rect x="170" y="11" width="140" height="36" rx="4" fill="var(--paper)"/><text x="240" y="34">Ресурс</text><rect x="27" y="70" width="126" height="36" rx="4" fill="var(--paper)"/><text x="90" y="93">Вид А</text><rect x="327" y="70" width="126" height="36" rx="4" fill="var(--paper)"/><text x="390" y="93">Вид Б</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>012</small>Создавать виджет из выделения</li>
+<li><small>013</small>Свернуть команду в повторяемый шаблон</li>
+<li><small>014</small>Закрепить дифф возле задачи</li>
+<li><small>015</small>Вместо копии агента создать ещё один вид</li>
+<li><small>016</small>Собрать рабочее место из панели, модели, терминала и списка дел</li>
+<li><small>017</small>Шаблон без ключей и прав</li>
+<li><small>018</small>Заменить виджет, сохранив данные</li>
+<li><small>019</small>Вернуть раскладку не повторяя задания</li>
+<li><small>020</small>Подключить задачу к агенту через типизированный порт</li>
+<li><small>021</small>Настройки как карточка с разницей версий</li>
+<li><small>022</small>Локальная заметка без исполняемого кода</li></ol>
+</details>
+<details>
+<summary>
+<small>03 / Ролевая игра</small>
+<h3>Кто принимает решение?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M55 60H425" fill="none" stroke="var(--red)" stroke-width="2"/><circle cx="55" cy="60" r="21" fill="var(--paper)"/><text x="55" y="65">А</text><circle cx="425" cy="60" r="21" fill="var(--paper)"/><text x="425" y="65">Б</text><rect x="190" y="42" width="100" height="36" rx="4" fill="var(--paper)"/><text x="240" y="65">Человек</text><text x="133" y="43">правка</text><text x="347" y="43">решение</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>023</small>Оператор наблюдает очередь одного задания</li>
+<li><small>024</small>Автор просит агента А изменить промпт агента Б</li>
+<li><small>025</small>Агент открывает карточку настроек без полномочий записи</li>
+<li><small>026</small>Человек видит точное поле до подтверждения</li>
+<li><small>027</small>Владелец сервера может отозвать доступ</li>
+<li><small>028</small>Администратор допускает устройство</li>
+<li><small>029</small>Автор модуля получает имитатор сервисов</li>
+<li><small>030</small>Разработчик повторяет ход на фиктивной модели</li>
+<li><small>031</small>Ревьюер видит причину отказа</li>
+<li><small>032</small>Наблюдатель видит только очищенные события</li>
+<li><small>033</small>Посетитель работает без своей видеокарты</li></ol>
+</details>
+<details>
+<summary>
+<small>04 / Инверсия предположений</small>
+<h3>Что даёт связь узлов?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M62 43H418M80 79H206M274 79H400M233 72l14 14m0-14-14 14" fill="none" stroke="var(--red)" stroke-width="2"/><circle cx="62" cy="43" r="21" fill="var(--paper)"/><text x="62" y="48">А</text><circle cx="418" cy="43" r="21" fill="var(--paper)"/><text x="418" y="48">Б</text><text x="240" y="32">Данные</text><text x="240" y="108">Права не передаются</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>034</small>Что если запуск всегда требует активации владельцем</li>
+<li><small>035</small>Установка без предоставления полномочий</li>
+<li><small>036</small>Связь графа не передаёт полномочия</li>
+<li><small>037</small>Скрытый инструмент всё равно защищён на сервере</li>
+<li><small>038</small>План правки создаётся без возможности применить его</li>
+<li><small>039</small>Создатель запроса не подтверждает себя</li>
+<li><small>040</small>Открытая карточка не меняет данные</li>
+<li><small>041</small>Установленный модуль может остаться выключенным</li>
+<li><small>042</small>Неизвестный тип узла виден как заглушка</li>
+<li><small>043</small>Перенос проекта без переноса сессий</li>
+<li><small>044</small>Экран разрешений вне канваса</li></ol>
+</details>
+<details>
+<summary>
+<small>05 / Морфологический анализ</small>
+<h3>Как подключить модуль?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M72 38V62H408V38M240 38V75" fill="none" stroke="var(--red)" stroke-width="2"/><rect x="14" y="12" width="138" height="36" rx="4" fill="var(--paper)"/><text x="83" y="35">Декларация</text><rect x="187.5" y="12" width="105" height="36" rx="4" fill="var(--paper)"/><text x="240" y="35">Wasm</text><rect x="328" y="12" width="138" height="36" rx="4" fill="var(--paper)"/><text x="397" y="35">Процесс</text><rect x="117.5" y="70" width="245" height="36" rx="4" fill="var(--paper)"/><text x="240" y="93">Контракт операций</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>045</small>Декларации для форм и промптов</li>
+<li><small>046</small>Wasm-компонент для вычислений</li>
+<li><small>047</small>Отдельный процесс для нативного транспорта</li>
+<li><small>048</small>Встроенные пакеты для минимальной базы</li>
+<li><small>049</small>Стабильный контракт операций</li>
+<li><small>050</small>Манифест с минимальной версией движка</li>
+<li><small>051</small>Типизированные порты</li>
+<li><small>052</small>Реестр по идентификатору и версии</li>
+<li><small>053</small>Совместимость через адаптер</li>
+<li><small>054</small>Одновременная работа двух версий модуля</li>
+<li><small>055</small>Горячая смена маршрута только для новых заданий</li></ol>
+</details>
+<details>
+<summary>
+<small>06 / Карта ограничений</small>
+<h3>Что придётся скачать?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M75 41H390M235 59V83" fill="none" stroke="var(--red)" stroke-width="2"/><rect x="23.5" y="23" width="85" height="36" rx="4" fill="var(--paper)"/><text x="66" y="46">Git</text><rect x="167.5" y="23" width="135" height="36" rx="4" fill="var(--paper)"/><text x="235" y="46">Кеш</text><rect x="342.5" y="23" width="117" height="36" rx="4" fill="var(--paper)"/><text x="401" y="46">Сборка</text><text x="235" y="102">Без изменений → 0 байт данных</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>056</small>Git поставляет только исходники и декларации</li>
+<li><small>057</small>Кеш объектов между запусками</li>
+<li><small>058</small>Разделить ветку релизов и разработку</li>
+<li><small>059</small>Скачивать только выбранные компоненты</li>
+<li><small>060</small>Проверять подпись и порядковый номер</li>
+<li><small>061</small>Установка A/B с возвратом</li>
+<li><small>062</small>Независимый загрузчик запускает новую версию лаунчера</li>
+<li><small>063</small>Нет компилятора — остаётся текущая версия</li>
+<li><small>064</small>Явный бюджет трафика</li>
+<li><small>065</small>Сборка в изоляции с кешем зависимостей</li>
+<li><small>066</small>Ноль полезной нагрузки при неизменном выпуске</li></ol>
+</details>
+<details>
+<summary>
+<small>07 / Анализ отказов</small>
+<h3>Что переживёт сбой?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M49 70H183M292 70H433M226 59l22 22m0-22-22 22" fill="none" stroke="var(--red)" stroke-width="2"/><rect x="42" y="52" width="120" height="36" rx="4" fill="var(--paper)"/><text x="102" y="75">Версия A</text><rect x="318" y="52" width="120" height="36" rx="4" fill="var(--paper)"/><text x="378" y="75">Версия Б</text><text x="240" y="26">Сбой активации</text><text x="102" y="110">Работает</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>067</small>После потери связи различать выданное и зарезервированное</li>
+<li><small>068</small>Прерванный поток обозначать неполным</li>
+<li><small>069</small>Сбой при активации оставляет прежнюю версию</li>
+<li><small>070</small>Повтор команды возвращает прежний результат</li>
+<li><small>071</small>Устаревший дифф отклоняется</li>
+<li><small>072</small>Два одобрения не дают двойной записи</li>
+<li><small>073</small>Отзыв права между планом и записью останавливает запрос</li>
+<li><small>074</small>Цикл ограничить временем и числом шагов</li>
+<li><small>075</small>Ограничить память модуля</li>
+<li><small>076</small>Отказ миграции не меняет рабочую базу</li>
+<li><small>077</small>Выход из строя одного коннектора сохраняет другие</li></ol>
+</details>
+<details>
+<summary>
+<small>08 / Что, если…</small>
+<h3>А если шлюз за VPS?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M68 76L240 34 412 76M208 34l9 6-5 10M342 49l5 11-11 4" fill="none" stroke="var(--red)" stroke-width="2"/><rect x="16" y="58" width="120" height="36" rx="4" fill="var(--paper)"/><text x="76" y="81">Адаптер</text><circle cx="240" cy="34" r="27" fill="var(--paper)"/><text x="240" y="39">VPS</text><rect x="344" y="58" width="120" height="36" rx="4" fill="var(--paper)"/><text x="404" y="81">Шлюз</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>078</small>Модуль соединения через собственный VPS</li>
+<li><small>079</small>Сперва сменить адрес готового шлюза через параметры</li>
+<li><small>080</small>Дать адаптеру только дескриптор выбранного маршрута</li>
+<li><small>081</small>Проверить транспорт на имитаторе без доступа в интернет</li>
+<li><small>082</small>Агент пишет исходники только в черновик</li>
+<li><small>083</small>Брокер добавляет ключ после проверки адресата</li>
+<li><small>084</small>Внешняя сборка по запросу человека</li>
+<li><small>085</small>Показать маршрут данных до подключения</li>
+<li><small>086</small>Тестовый трафик только синтетический</li>
+<li><small>087</small>Быстро отключить модуль без потери истории</li>
+<li><small>088</small>При смене адреса заново согласовать передачу</li></ol>
+</details>
+<details>
+<summary>
+<small>09 / Дерево решений</small>
+<h3>Когда вступит в силу правка?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M134 60H191V30H380M191 60V90H380" fill="none" stroke="var(--red)" stroke-width="2"/><rect x="25" y="42" width="130" height="36" rx="4" fill="var(--paper)"/><text x="90" y="65">Решение</text><text x="258" y="22">Одобрить</text><text x="258" y="82">Отклонить</text><rect x="335.5" y="12" width="105" height="36" rx="4" fill="var(--paper)"/><text x="388" y="35">v2</text><rect x="335.5" y="72" width="105" height="36" rx="4" fill="var(--paper)"/><text x="388" y="95">v1</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>089</small>Открыть настройки → показать карточку</li>
+<li><small>090</small>Запросить правку → проверить объект и поле</li>
+<li><small>091</small>Нет полномочий → только предложение</li>
+<li><small>092</small>Делегирована конкретная правка → применить по ревизии</li>
+<li><small>093</small>Запрошена настройка харнеса → остановить до согласия</li>
+<li><small>094</small>Изменился план → новое согласие</li>
+<li><small>095</small>Запрещённое действие → отказ даже через shell</li>
+<li><small>096</small>Подтверждение использовано → вернуть квитанцию</li>
+<li><small>097</small>Текущий ход сохраняет промпт</li>
+<li><small>098</small>Следующий ход читает новую ревизию</li>
+<li><small>099</small>Отмена правки создаёт новую версию</li></ol>
+</details>
+<details>
+<summary>
+<small>10 / От цели к первому шагу</small>
+<h3>Как проверить перенос?</h3>
+<svg class="sketch" aria-hidden="true" viewBox="0 0 480 120"><g fill="none" stroke="currentColor"><path d="M50 91H240V60H425V27M100 84l-8 7 8 7M318 53l-8 7 8 7" fill="none" stroke="var(--red)" stroke-width="2"/><circle cx="50" cy="91" r="21" fill="var(--paper)"/><text x="50" y="96">1</text><circle cx="240" cy="60" r="21" fill="var(--paper)"/><text x="240" y="65">2</text><circle cx="425" cy="27" r="21" fill="var(--paper)"/><text x="425" y="32">3</text><text x="71" y="53">Эталон</text><text x="240" y="22">Один ход</text><text x="396" y="94">Перенос</text></g></svg>
+<span class="row open"><span>11 идей</span></span>
+</summary>
+<ol><li><small>100</small>Зафиксировать эталон поведения обоих проектов</li>
+<li><small>101</small>Записать фальшивый поток модели</li>
+<li><small>102</small>Проверить отказ до выдачи прав</li>
+<li><small>103</small>Повторить один ход и отмену</li>
+<li><small>104</small>Запустить два агента и редактор промпта</li>
+<li><small>105</small>Восстановить канвас после сбоя</li>
+<li><small>106</small>Подключить один независимый узел без перекомпиляции</li>
+<li><small>107</small>Провести запрос через Rust-шлюз и Rust-исполнитель</li>
+<li><small>108</small>Проверить все четыре сочетания старого и нового клиента и шлюза</li>
+<li><small>109</small>Вернуть прошлый выпуск при неудаче</li>
+<li><small>110</small>Перенести оставшиеся сценарии по каталогу</li></ol>
+</details>
+</div>
+</section>
+</div>
+<div class="end" id="result">
+<div class="wrap">
+<span class="cap">03 / Синтез</span>
+<h2>Два агента. Одна правка. Последнее слово за человеком.</h2>
+<div class="conclusion">
+<p><b>Первый опыт</b>Сравнить два хода Б на имитаторе модели. После одобрения новый промпт получит только следующий ход. После отказа оба хода сохранят прежнюю версию.</p>
+<p><b>Один ресурс, разные виды</b>Канвасы могут показывать один документ. Движок принимает команду, владелец сверяет ревизию. Перед каждой записью нужно проверить права.</p>
+<p><b>Дальше — расширения</b>Начать с декларации. Проверить подключение отдельного модуля без перекомпиляции движка. Разделить сборку, одобрение и активацию.</p>
+</div>
+<p style="margin-top:42px;max-width:54em">У такого способа обновления есть цена. Лаунчер хранит Git-кеш и две установки для отката. Чтобы обойтись без скачивания тяжёлых бинарников, изменённый код придётся собирать локально.</p>
+</div>
+</div>
+</main>
+<footer class="wrap row"><small>RustShaggot / 110 идей</small><a href="#top">Наверх ↑</a></footer>
+<script>
+'use strict';
+function transition(state,event){
+  if(event==='reset') return 'ready';
+  if(event==='harness' && ['ready','pending'].includes(state)) return 'blocked';
+  if(state==='ready' && event==='propose') return 'pending';
+  if(state==='pending' && event==='approve') return 'approved';
+  if(state==='pending' && event==='reject') return 'rejected';
+  return state;
+}
+// DOM
+const get=id=>document.getElementById(id);
+const copy={
+ ready:[get('stage').textContent,get('note').textContent],
+ pending:['А предлагает правку','А просит изменить только поле «Промпт» агента Б на основе v1. Ваше решение действует один раз и только для этой правки.'],
+ approved:['Правка одобрена','Владелец сверил ревизию и записал v2. Б закончит текущий ход с v1. Новый текст он увидит в следующем ходе.','Решение использовано · Б / Промпт / v2'],
+ rejected:['Правка отклонена','Оба хода Б сохраняют v1. Предложение закрыто.','Отказ человека · без записи'],
+ blocked:['Изменение заблокировано','А пытается изменить настройки самого харнеса. Для этого нужно отдельное прямое согласие человека. Разрешение на правку промпта здесь не действует.','Доступ запрещён · без записи']
+};
+const controls={ready:['propose','harness'],pending:['approve','reject','harness','reset'],approved:['reset'],rejected:['reset'],blocked:['reset']};
+function move(event){
+ const state=transition(get('sim').dataset.state,event);
+ get('sim').dataset.state=state;
+ const [stage,note,receipt]=copy[state];
+ get('stage').textContent=stage;
+ get('note').textContent=note;
+ get('receipt').textContent=receipt||'';
+ get('receipt').hidden=!receipt;
+ get('next').textContent=state==='approved'?'v2':'v1';
+ get('diff').hidden=state==='blocked';
+ get('addition').hidden=state==='ready';
+ for(const button of document.querySelectorAll('#sim button')) button.hidden=!controls[state].includes(button.id);
+ get(controls[state][0]).focus();
+}
+for(const button of document.querySelectorAll('#sim button')) button.addEventListener('click',()=>move(button.id));
+const groups=[...document.querySelectorAll('details')];
+function sync(){
+ const visible=groups.filter(g=>!g.hidden);
+ get('toggle').hidden=!visible.length;
+ get('toggle').textContent=visible.every(g=>g.open)?'Свернуть все':'Раскрыть все';
+}
+function normalize(value){return value.toLowerCase().replaceAll('ё','е').trim()}
+function filter(){
+ const q=normalize(get('search').value);
+ let total=0;
+ for(const group of groups){
+  const match=normalize(group.querySelector('small').textContent+' '+group.querySelector('h3').textContent).includes(q);
+  let count=0;
+  for(const item of group.querySelectorAll('li')){
+   item.hidden=!match&&!normalize(item.textContent).includes(q);
+   if(!item.hidden) count++;
+  }
+  group.hidden=!count;
+  group.open=Boolean(q&&count);
+  group.querySelector('.open span').textContent=count===11?'11 идей':'Найдено '+count+' из 11';
+  total+=count;
+ }
+ get('count').textContent=total+' из 110';
+ get('empty').hidden=total>0;
+ sync();
+}
+get('search').addEventListener('input',filter);
+for(const group of groups) group.addEventListener('toggle',sync);
+get('toggle').addEventListener('click',()=>{
+ const expand=groups.some(g=>!g.hidden&&!g.open);
+ for(const group of groups) group.open=!group.hidden&&expand;
+ sync();
+});
+filter();
+</script>
+</body>
+</html>
