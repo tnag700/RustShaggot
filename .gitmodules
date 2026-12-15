@@ -1,0 +1,6 @@
+[submodule "legacy/QwenShoggoth"]
+	path = legacy/QwenShoggoth
+	url = https://github.com/Krokozor/QwenShoggoth.git
+[submodule "legacy/Shoggoth-Connector"]
+	path = legacy/Shoggoth-Connector
+	url = https://github.com/tnag700/Shoggoth-Connector.git
